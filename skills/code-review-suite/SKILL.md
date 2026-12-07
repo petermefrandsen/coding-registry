@@ -1,7 +1,7 @@
 ---
 name: code-review-suite
 description: >
-  Run the full set of review skills (code quality, tests, stress/resilience, architecture,
+  Run the full set of review skills (architecture, code quality, tests, stress/resilience,
   documentation, plus a devil's-advocate challenge) over a PR, diff, branch, or paths and
   return one scored verdict. Two modes: `full` runs every sub-review and reports everything;
   `gated` runs them in order and stops at the first one that fails. Scores are 0-10 per
@@ -17,10 +17,10 @@ metadata:
     threshold: 8
     scale: [0, 10]
   sub-skills:
+    - architecture-review
     - code-quality-review
     - test-review
     - code-stress-review
-    - architecture-review
     - documentation-review
   challenge-skill: devils-advocate-frameworks
 ---
@@ -53,16 +53,16 @@ comes. Run them in this order:
 
 | Step | Sub-skill              | Why it is here                                                                                           |
 | ---- | ---------------------- | -------------------------------------------------------------------------------------------------------- |
-| 1    | `code-quality-review`  | Correctness and security defects are the most severe and the most common blockers; diff-scoped, cheap.   |
-| 2    | `test-review`          | Next most decisive: is the change proven by tests? Also diff-scoped and cheap.                           |
-| 3    | `code-stress-review`   | Load, concurrency, and failure-mode risks. Often `SKIPPED` quickly when the diff has no I/O or shared state. |
-| 4    | `architecture-review`  | Needs wider repository context, so it costs more; structural issues are rarely the first thing to fix.  |
+| 1    | `architecture-review`  | A wrong design invalidates everything downstream. Settle structure first, so no effort goes into line-level review of code that must be reworked. |
+| 2    | `code-quality-review`  | Correctness and security defects are the most severe and most common line-level blockers; diff-scoped, cheap. |
+| 3    | `test-review`          | Is the change proven by tests? Diff-scoped and cheap.                                                      |
+| 4    | `code-stress-review`   | Load, concurrency, and failure-mode risks. Often `SKIPPED` quickly when the diff has no I/O or shared state. |
 | 5    | `documentation-review` | Cheapest to fix and least likely to justify blocking a merge, so it runs last.                           |
 | —    | `devils-advocate-frameworks` | Unscored challenge pass. Gated: on each failure before stopping. Full: once over all findings.      |
 
-The principle: in `gated` mode the gate should fail as early and as cheaply as possible on
-the issues that matter most, so severe, cheap, diff-local checks run before broad, costly,
-lower-severity ones.
+The principle: in `gated` mode the gate should fail on the issue that would make later
+reviews wasted work. Structure comes first because a design rework changes the code every
+other review looks at; then severe, diff-local checks; documentation last.
 
 ## Scoring
 
@@ -122,10 +122,10 @@ end of a passing gate.
 
 | Step | Sub-skill            | Score | Status                         |
 | ---- | -------------------- | ----- | ------------------------------ |
-| 1    | code-quality-review  | X.X   | ✅ PASS / ❌ FAIL / ⏭️ SKIPPED / ⏸️ NOT RUN |
-| 2    | test-review          | X.X   | …                              |
-| 3    | code-stress-review   | X.X   | …                              |
-| 4    | architecture-review  | X.X   | …                              |
+| 1    | architecture-review  | X.X   | ✅ PASS / ❌ FAIL / ⏭️ SKIPPED / ⏸️ NOT RUN |
+| 2    | code-quality-review  | X.X   | …                              |
+| 3    | test-review          | X.X   | …                              |
+| 4    | code-stress-review   | X.X   | …                              |
 | 5    | documentation-review | X.X   | …                              |
 |      | **Overall**          | X.X   | ✅ PASS / ❌ FAIL               |
 
@@ -143,7 +143,7 @@ location and the fix. Empty when the result is PASS with no High/Critical findin
 [The full report of each sub-skill that ran, in order, exactly in that sub-skill's own output
 format, including its scorecard and `review-result` line.]
 
-<!-- code-review-suite: version=1 mode=<full|gated> score=X.X status=<pass|fail|skipped> stopped_at=<sub-skill|none> scores={"code-quality-review":X.X,"test-review":X.X,...} -->
+<!-- code-review-suite: version=1 mode=<full|gated> score=X.X status=<pass|fail|skipped> stopped_at=<sub-skill|none> scores={"architecture-review":X.X,"code-quality-review":X.X,...} -->
 ```
 
 In the final marker, include only sub-skills that ran and were not skipped. `stopped_at` is
